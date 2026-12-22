@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tontine Zero">
+<title>TONTINE ZERO</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --pri:#0f766e; --pri-d:#0b5a54; --pri-l:#d8f0ec;
+  --bg:#f2f5f4; --card:#fff; --txt:#16231f; --mut:#64746f; --line:#dde5e2;
+  --ok:#15803d; --ko:#b91c1c; --warn:#b45309; --warn-bg:#fef3c7;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:16px;line-height:1.4;min-height:100vh}
+body.lock{overflow:hidden}
+#app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+header.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:18px;margin:0;flex:1;font-weight:650}
+header.top .who{font-size:12px;opacity:.9;text-align:right;line-height:1.15}
+header.top button.back{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;width:40px;height:40px;font-size:20px}
+main{flex:1;padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .in{display:flex;width:100%;max-width:560px}
+nav.bottom button{flex:1;border:0;background:none;padding:8px 2px 7px;font-size:11px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+nav.bottom button .ic{font-size:21px;line-height:1}
+nav.bottom button.on{color:var(--pri);font-weight:700}
+h2{font-size:15px;margin:20px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+h2:first-child{margin-top:4px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line)}
+.bal.total{background:var(--pri);color:#fff;border:0;padding:18px}
+.bal span{display:block;font-size:13px;opacity:.85}
+.bal b{display:block;font-size:26px;margin-top:2px;font-variant-numeric:tabular-nums}
+.bal.total b{font-size:32px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.row2 .bal b{font-size:19px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.quick button{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 4px;font-size:13px;font-weight:600;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:6px;min-height:84px}
+.quick button .ic{font-size:26px}
+.quick button:active{background:var(--pri-l)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.stat small{display:block;color:var(--mut);font-size:12px}
+.stat b{font-size:17px;font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit}
+button.item{cursor:pointer}
+.item .ic{font-size:22px;width:36px;height:36px;border-radius:10px;background:var(--pri-l);display:flex;align-items:center;justify-content:center;flex:none}
+.item .mid{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:12.5px;color:var(--mut)}
+.item .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.amt.in{color:var(--ok)} .amt.out{color:var(--ko)} .amt.tr{color:var(--mut)}
+.item.cancelled{opacity:.6} .item.cancelled .t,.item.cancelled .amt{text-decoration:line-through}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--pri-l);color:var(--pri-d);font-weight:600;vertical-align:1px}
+.badge.momo{background:#fef3c7;color:#92400e} .badge.red{background:#fee2e2;color:#991b1b} .badge.grey{background:#e5e7eb;color:#374151}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--pri);color:#fff;font-size:16px;font-weight:650;padding:14px;min-height:50px;cursor:pointer}
+.btn:active{background:var(--pri-d)}
+.btn.sec{background:#fff;color:var(--pri);border:1.5px solid var(--pri)}
+.btn.red{background:var(--ko)} .btn.small{padding:9px 12px;min-height:40px;font-size:14px;display:inline-block;width:auto}
+.btn[disabled]{opacity:.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns .btn{flex:1;min-width:130px}
+label.f{display:block;margin:12px 0 4px;font-size:13px;font-weight:600;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--txt);min-height:48px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)}
+textarea{min-height:72px;resize:vertical}
+input.big{font-size:26px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.seg button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 6px;font-size:15px;font-weight:600;color:var(--txt);min-height:50px}
+.seg button.on{border-color:var(--pri);background:var(--pri-l);color:var(--pri-d)}
+.hint{font-size:12.5px;color:var(--mut);margin-top:4px}
+.prev{font-size:13px;color:var(--pri-d);font-weight:600;text-align:right;min-height:18px}
+.warn{background:var(--warn-bg);color:#78350f;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.err{background:#fee2e2;color:#7f1d1d;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.info{background:var(--pri-l);color:var(--pri-d);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:0 -14px;padding-left:14px;padding-right:14px}
+.chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font-size:13.5px;color:var(--txt);font-weight:600}
+.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.filters input,.filters select{min-height:44px;padding:9px 12px}
+.filters .full{grid-column:1/-1}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+table.t th,table.t td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t th{background:#eef3f1;font-size:12px;color:var(--mut)}
+table.t tr.sub td{background:#f8faf9;font-weight:700}
+table.t tr.tot td{background:var(--pri-l);font-weight:800}
+.scroll{overflow-x:auto;margin:0 -2px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:14.5px}
+.kv dt{color:var(--mut)} .kv dd{margin:0;word-break:break-word}
+#sheet-root{position:fixed;inset:0;z-index:50;display:none}
+#sheet-root.open{display:block}
+#sheet-root .bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:93vh;background:var(--bg);border-radius:20px 20px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 30px rgba(0,0,0,.25)}
+#sheet .sh{display:flex;align-items:center;padding:14px 16px 8px}
+#sheet .sh h3{margin:0;font-size:18px;flex:1}
+#sheet .sh button{border:0;background:#e5ebe9;border-radius:99px;width:36px;height:36px;font-size:18px}
+#sheet .sb{overflow-y:auto;padding:0 16px 14px;-webkit-overflow-scrolling:touch}
+#sheet .sf{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;max-width:536px;margin:0 auto;padding:13px 16px;border-radius:12px;background:#16231f;color:#fff;font-size:15px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#toast.err{background:var(--ko)} #toast.show{display:block}
+.login{max-width:420px;margin:0 auto;padding:36px 20px;width:100%}
+.login .logo{width:72px;height:72px;border-radius:20px;background:var(--pri);color:#fff;font-size:38px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.login h1{text-align:center;margin:0 0 4px;font-size:24px} .login p.sub{text-align:center;color:var(--mut);margin:0 0 20px}
+.pw{position:relative} .pw button{position:absolute;right:6px;top:6px;border:0;background:none;font-size:20px;width:40px;height:36px}
+.empty{text-align:center;color:var(--mut);padding:26px 10px}
+.printonly{display:none}
+@media print{
+  header.top,nav.bottom,.noprint,#toast,#sheet-root{display:none!important}
+  body{background:#fff} main{padding:0} #app{max-width:none}
+  .printonly{display:block} .card,.stat,table.t{box-shadow:none}
+  h2{color:#000}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet-root"><div class="bg" data-act="closeSheet"></div><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CAISSE DU GROUPE : application locale (un seul appareil, sans serveur)
+   Données : localStorage du navigateur. Aucune donnée n'est envoyée en ligne.
+   ===================================================================== */
+
+/* ---------- utilitaires ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const group = n => String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const fcfa = n => (n < 0 ? '−' : '') + group(n) + ' FCFA';
+const pad = (n, l = 5) => String(n).padStart(l, '0');
+const pdate = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const fdate = d => d ? d.split('-').reverse().join('/') : '';
+const fdt = iso => { const d = new Date(iso); return fdate(new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)) + ' ' + new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(11, 16); };
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const monthStart = () => pdate().slice(0, 8) + '01';
+
+const sha256 = (() => {
+  const K = [], H0 = []; let n = 2;
+  while (K.length < 64) {
+    let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; }
+    if (p) { if (H0.length < 8) H0.push(Math.floor((Math.sqrt(n) % 1) * 4294967296) >>> 0); K.push(Math.floor((Math.cbrt(n) % 1) * 4294967296) >>> 0); }
+    n++;
+  }
+  const rr = (v, a) => (v >>> a) | (v << (32 - a));
+  return str => {
+    const m = new TextEncoder().encode(str), l = m.length, total = ((l + 9 + 63) >> 6) << 6;
+    const buf = new Uint8Array(total); buf.set(m); buf[l] = 0x80;
+    const dv = new DataView(buf.buffer); dv.setUint32(total - 4, (l * 8) >>> 0); dv.setUint32(total - 8, Math.floor(l * 8 / 4294967296));
+    const h = H0.slice(), w = new Uint32Array(64);
+    for (let o = 0; o < total; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rr(w[i-15], 7) ^ rr(w[i-15], 18) ^ (w[i-15] >>> 3), s1 = rr(w[i-2], 17) ^ rr(w[i-2], 19) ^ (w[i-2] >>> 10);
+        w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, hh] = h;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25), ch = (e & f) ^ (~e & g), t1 = (hh + S1 + ch + K[i] + w[i]) >>> 0;
+        const S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0;
+      h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0; h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0;
+    }
+    return h.map(x => x.toString(16).padStart(8, '0')).join('');
+  };
+})();
+const hashPwd = (p, salt) => { let x = sha256(salt + ':' + p); for (let i = 0; i < 3000; i++) x = sha256(x + salt); return x; };
+const newSalt = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+
+/* ---------- modèle ---------- */
+const KEY = 'caisse_groupe_v1', SESS = 'caisse_groupe_session';
+const SERVICES = ['MTN MoMo', 'Moov Money', 'Celtiis Cash', 'Autre'];
+const CATS = ['Fonctionnement', 'Réunion', 'Transport', 'Aide / solidarité', 'Frais de transaction', 'Autre'];
+const CAISSE = { espece: 'Espèces', momo: 'Mobile Money' };
+const TYPES = {
+  cotisation:   { label: 'Cotisation',            sign: +1, icon: '💰', short: 'Cotisation' },
+  depense:      { label: 'Dépense',               sign: -1, icon: '🧾', short: 'Dépense' },
+  pret:         { label: 'Prêt à un membre',      sign: -1, icon: '🤝', short: 'Prêt' },
+  remboursement:{ label: 'Remboursement de prêt', sign: +1, icon: '↩️', short: 'Remboursement' },
+  emprunt:      { label: 'Emprunt du groupe',     sign: +1, icon: '🏦', short: 'Emprunt' },
+  remb_emprunt: { label: 'Remboursement d’emprunt', sign: -1, icon: '📤', short: 'Rembourser emprunt' },
+  transfert:    { label: 'Transfert interne',     sign: 0,  icon: '🔁', short: 'Transfert' },
+  solde_initial:  { label: 'Solde initial reçu',  sign: +1, icon: '🏁', short: 'Solde initial' },
+  dette_initiale: { label: 'Dette reportée d’un membre', sign: 0, icon: '📌', short: 'Dette reportée' }
+};
+
+let db = null, me = null, view = { name: 'home' }, lastActive = Date.now();
+const ui = { ops: { type: 'all', method: 'all', q: '', limit: 40 }, mem: { q: '', st: 'actifs' }, rep: { from: monthStart(), to: pdate() } };
+let fs = {};
+
+function load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return null; }
+function persist() { localStorage.setItem(KEY, JSON.stringify(db)); }
+/* Toute modification passe par commit : en cas d'erreur, l'état précédent est restauré. */
+function commit(fn) {
+  const snap = db ? JSON.stringify(db) : null;
+  try { const r = fn(); persist(); return r; }
+  catch (e) { db = snap ? JSON.parse(snap) : null; throw e; }
+}
+function audit(action, detail = '') {
+  db.audit.push({ at: new Date().toISOString(), by: me ? me.name : 'Système', action, detail });
+  if (db.audit.length > 5000) db.audit.splice(0, db.audit.length - 5000);
+}
+function newDb(groupName, admin) {
+  return { version: 1, settings: { groupName, cotisation: 0 }, meta: { created: new Date().toISOString(), lastBackup: null, fail: { n: 0, until: 0 } },
+    seq: { op: 0, member: 0, user: 1 }, users: [admin], members: [], ops: [], audit: [] };
+}
+function makeUser(id, username, name, role, pwd) {
+  const salt = newSalt();
+  return { id, username: username.toLowerCase(), name, role, salt, hash: hashPwd(pwd, salt), active: true, createdAt: new Date().toISOString() };
+}
+
+/* ---------- calculs ---------- */
+function effects(o) {
+  const e = { espece: 0, momo: 0 };
+  if (o.type === 'dette_initiale') return e; /* aucune entrée ni sortie d'argent */
+  if (o.type === 'transfert') { e[o.from] -= o.amount; e[o.to] += o.amount; }
+  else e[o.method] += TYPES[o.type].sign * o.amount;
+  return e;
+}
+function balances(ops = db.ops) {
+  const b = { espece: 0, momo: 0 };
+  for (const o of ops) { if (o.status !== 'valide') continue; const e = effects(o); b.espece += e.espece; b.momo += e.momo; }
+  return b;
+}
+const validOps = () => db.ops.filter(o => o.status === 'valide');
+const memberById = id => db.members.find(m => m.id === id);
+const memberName = id => (memberById(id) || { name: '(membre inconnu)' }).name;
+const opById = id => db.ops.find(o => o.id === id);
+function paidOn(loanId, kind) { return validOps().filter(o => o.type === kind && o.loanId === loanId).reduce((s, o) => s + o.amount, 0); }
+function dueOf(op) { return op.amount - paidOn(op.id, op.type === 'emprunt' ? 'remb_emprunt' : 'remboursement'); }
+const openLoans = mid => validOps().filter(o => (o.type === 'pret' || o.type === 'dette_initiale') && (!mid || o.memberId === mid) && dueOf(o) > 0);
+const openDebts = () => validOps().filter(o => o.type === 'emprunt' && dueOf(o) > 0);
+function memberStats(mid) {
+  const v = validOps().filter(o => o.memberId === mid);
+  const sum = t => v.filter(o => o.type === t).reduce((s, o) => s + o.amount, 0);
+  const cot = v.filter(o => o.type === 'cotisation');
+  return { cotise: sum('cotisation'), nbCot: cot.length, derniere: cot.length ? cot.map(o => o.date).sort().pop() : null,
+    prets: sum('pret'), dettes: sum('dette_initiale'), rembourse: sum('remboursement'), du: sum('pret') + sum('dette_initiale') - sum('remboursement') };
+}
+function methodLabel(o) {
+  if (o.type === 'dette_initiale') return 'Dette reportée';
+  if (o.type === 'transfert') return CAISSE[o.from] + ' → ' + CAISSE[o.to];
+  return o.method === 'momo' ? 'Mobile Money' + (o.momoService ? ' (' + o.momoService + ')' : '') : 'Espèces';
+}
+function opTitle(o) {
+  const t = TYPES[o.type];
+  switch (o.type) {
+    case 'solde_initial': return 'Solde initial reçu';
+    case 'dette_initiale': return 'Dette reportée · ' + memberName(o.memberId);
+    case 'cotisation': case 'pret': case 'remboursement': return t.short + ' · ' + memberName(o.memberId);
+    case 'depense': return 'Dépense · ' + o.label;
+    case 'emprunt': return 'Emprunt · ' + o.lender;
+    case 'remb_emprunt': return 'Remb. emprunt · ' + o.lender;
+    default: return 'Transfert interne';
+  }
+}
+const amtClass = o => (o.type === 'transfert' || TYPES[o.type].sign === 0) ? 'tr' : (TYPES[o.type].sign > 0 ? 'in' : 'out');
+const amtText = o => (o.type === 'transfert' || TYPES[o.type].sign === 0) ? fcfa(o.amount) : (TYPES[o.type].sign > 0 ? '+' : '−') + fcfa(o.amount);
+
+/* ---------- enregistrement des opérations ---------- */
+function addOp(o) {
+  if (!Number.isInteger(o.amount) || o.amount <= 0) throw new Error('Saisissez un montant valide (en FCFA, supérieur à 0).');
+  if (o.amount > 2000000000) throw new Error('Montant trop élevé.');
+  if (!o.date) throw new Error('Choisissez la date de l’opération.');
+  if (o.date > pdate()) throw new Error('La date ne peut pas être dans le futur.');
+  if (o.type !== 'transfert' && o.type !== 'dette_initiale') {
+    if (!['espece', 'momo'].includes(o.method)) throw new Error('Choisissez le moyen de paiement.');
+    if (o.method === 'momo' && o.type !== 'solde_initial') {
+      if (!o.momoService) throw new Error('Choisissez le service Mobile Money utilisé.');
+      if (o.momoService === 'Autre' && !o.momoOther) throw new Error('Indiquez le nom du service Mobile Money.');
+    }
+  }
+  o.num = ++db.seq.op; o.id = 'OP-' + pad(o.num);
+  o.by = me.id; o.byName = me.name; o.at = new Date().toISOString(); o.status = 'valide';
+  db.ops.push(o);
+  const b = balances(), e = effects(o);
+  for (const m of ['espece', 'momo']) if (b[m] < 0) throw new Error('Solde insuffisant en caisse ' + CAISSE[m] + '. Disponible : ' + fcfa(b[m] - e[m]) + '.');
+  audit('Opération enregistrée', o.id + ' · ' + TYPES[o.type].label + ' · ' + fcfa(o.amount));
+  return o;
+}
+function cancelOp(id, reason) {
+  const o = opById(id);
+  if (!o || o.status !== 'valide') throw new Error('Cette opération est déjà annulée.');
+  if (!(me.role === 'admin' || o.by === me.id)) throw new Error('Seul l’administrateur peut annuler une opération saisie par un autre utilisateur.');
+  reason = (reason || '').trim();
+  if (reason.length < 3) throw new Error('Le motif d’annulation est obligatoire.');
+  if ((o.type === 'pret' || o.type === 'dette_initiale') && validOps().some(x => x.type === 'remboursement' && x.loanId === o.id)) throw new Error('Annulez d’abord les remboursements liés à ce prêt.');
+  if (o.type === 'emprunt' && validOps().some(x => x.type === 'remb_emprunt' && x.loanId === o.id)) throw new Error('Annulez d’abord les remboursements liés à cet emprunt.');
+  o.status = 'annule'; o.cancel = { by: me.id, byName: me.name, at: new Date().toISOString(), reason };
+  const b = balances();
+  for (const m of ['espece', 'momo']) if (b[m] < 0) throw new Error('Annulation impossible : la caisse ' + CAISSE[m] + ' deviendrait négative.');
+  audit('Opération annulée', o.id + ' · motif : ' + reason);
+}
+
+/* ---------- navigation ---------- */
+function go(name, id = null, back = null) { view = { name, id, back }; render(); window.scrollTo(0, 0); }
+const TITLES = { home: 'TONTINE ZERO', ops: 'Opérations', members: 'Membres', member: 'Situation du membre', reports: 'Rapports', more: 'Menu', users: 'Comptes utilisateurs', opening: 'Reprise des soldes', audit: 'Journal d’audit', backup: 'Sauvegarde', settings: 'Réglages' };
+const NAV = [['home', '🏠', 'Accueil'], ['ops', '📋', 'Opérations'], ['members', '👥', 'Membres'], ['reports', '📊', 'Rapports'], ['more', '☰', 'Menu']];
+const isAdmin = () => me && me.role === 'admin';
+const roleLabel = r => r === 'admin' ? 'Administrateur' : 'Trésorier';
+
+function render() {
+  const app = $('#app');
+  if (!db) { app.innerHTML = setupView(); return; }
+  if (!me) { app.innerHTML = loginView(); return; }
+  const sub = ['member', 'users', 'audit', 'backup', 'settings', 'opening'].includes(view.name);
+  const body = ({ home: homeView, ops: opsView, members: membersView, member: memberView, reports: reportsView, more: moreView, users: usersView, opening: openingView, audit: auditView, backup: backupView, settings: settingsView })[view.name]();
+  const tab = sub ? (view.name === 'member' ? 'members' : 'more') : view.name;
+  app.innerHTML = `<header class="top">${sub ? '<button class="back" data-act="back" aria-label="Retour">←</button>' : ''}<h1>${esc(TITLES[view.name])}</h1><div class="who">${esc(me.name)}<br>${roleLabel(me.role)}</div><button class="back" data-act="logout" aria-label="Changer d’utilisateur" title="Changer d’utilisateur">🔒</button></header>
+  <main>${body}</main>
+  <nav class="bottom"><div class="in">${NAV.map(([k, ic, l]) => `<button data-act="nav" data-v="${k}" class="${tab === k ? 'on' : ''}"><span class="ic">${ic}</span>${l}</button>`).join('')}</div></nav>`;
+}
+
+/* ---------- écrans : première utilisation et connexion ---------- */
+function setupView() {
+  return `<div class="login"><div class="logo">💰</div><h1>TONTINE ZERO</h1><p class="sub">Première utilisation : créez le compte Administrateur.</p>
+  <form data-submit="setup" autocomplete="off">
+    <label class="f">Nom du groupe</label><input id="s-group" required maxlength="60" value="LES AMIS D'ALORS">
+    <label class="f">Votre nom complet</label><input id="s-name" required maxlength="60">
+    <label class="f">Identifiant de connexion</label><input id="s-user" required maxlength="30" autocapitalize="none" autocorrect="off">
+    <label class="f">Mot de passe (6 caractères minimum)</label><input id="s-pw" type="password" required minlength="6">
+    <label class="f">Confirmer le mot de passe</label><input id="s-pw2" type="password" required minlength="6">
+    <div id="s-err"></div><div style="height:14px"></div><button class="btn" type="submit">Créer et commencer</button>
+  </form>
+  <div style="height:18px"></div>
+  <p class="hint" style="text-align:center">Vous changez de téléphone ?</p>
+  <label class="btn sec" style="text-align:center">Restaurer une sauvegarde<input type="file" accept=".json,application/json" data-change="restoreFile" hidden></label></div>`;
+}
+function loginView() {
+  return `<div class="login"><div class="logo">💰</div><h1>TONTINE ZERO</h1><p class="sub">${esc(db.settings.groupName)} · Connexion</p>
+  <form data-submit="login">
+    <label class="f">Identifiant</label><input id="l-user" required autocapitalize="none" autocorrect="off" autocomplete="username">
+    <label class="f">Mot de passe</label><div class="pw"><input id="l-pw" type="password" required autocomplete="current-password"><button type="button" data-act="showPw" aria-label="Afficher le mot de passe">👁</button></div>
+    <div id="l-err"></div><div style="height:14px"></div><button class="btn" type="submit">Se connecter</button>
+  </form></div>`;
+}
+
+/* ---------- accueil ---------- */
+function homeView() {
+  const b = balances(), loans = openLoans().reduce((s, o) => s + dueOf(o), 0), debts = openDebts().reduce((s, o) => s + dueOf(o), 0);
+  const ms = monthStart(), cotMois = validOps().filter(o => o.type === 'cotisation' && o.date >= ms).reduce((s, o) => s + o.amount, 0);
+  const recent = db.ops.slice().sort((a, b2) => b2.num - a.num).slice(0, 5);
+  const needBackup = isAdmin() && db.ops.length > 0 && (!db.meta.lastBackup || Date.now() - new Date(db.meta.lastBackup) > 7 * 86400000);
+  const tiles = [['cotisation', '💰', 'Cotisation'], ['depense', '🧾', 'Dépense'], ['remboursement', '↩️', 'Remboursement'], ['pret', '🤝', 'Prêt'], ['transfert', '🔁', 'Transfert']];
+  if (isAdmin()) tiles.push(['emprunt', '🏦', 'Emprunt'], ['remb_emprunt', '📤', 'Rembourser emprunt']);
+  return `${needBackup ? `<div class="warn">Aucune sauvegarde récente. Les données sont sur ce téléphone uniquement. <a href="#" data-act="exportBackup" style="color:inherit;font-weight:700">Sauvegarder maintenant</a></div>` : ''}
+  <p class="hint" style="margin:0 0 8px;font-weight:700">${esc(db.settings.groupName)}</p>
+  ${db.ops.length === 0 ? '<div class="info">Vous reprenez une caisse en cours ? <a href="#" data-act="nav" data-v="opening" style="color:inherit;font-weight:700">Enregistrer le solde initial et les dettes des membres</a></div>' : ''}
+  <div class="card bal total"><span>Total en caisse</span><b>${fcfa(b.espece + b.momo)}</b></div>
+  <div class="row2"><div class="card bal"><span>💵 Caisse espèces</span><b>${fcfa(b.espece)}</b></div><div class="card bal"><span>📱 Caisse Mobile Money</span><b>${fcfa(b.momo)}</b></div></div>
+  <h2>Enregistrer</h2><div class="quick">${tiles.map(([t, ic, l]) => `<button data-act="form" data-t="${t}"><span class="ic">${ic}</span>${l}</button>`).join('')}</div>
+  <h2>En bref</h2><div class="stats">
+    <div class="stat"><small>Cotisations du mois</small><b>${fcfa(cotMois)}</b></div>
+    <div class="stat"><small>Membres actifs</small><b>${db.members.filter(m => m.active).length}</b></div>
+    <div class="stat"><small>Prêts en cours (dus au groupe)</small><b>${fcfa(loans)}</b></div>
+    <div class="stat"><small>Emprunts en cours (dus par le groupe)</small><b>${fcfa(debts)}</b></div></div>
+  <h2>Dernières opérations</h2>${recent.length ? `<div class="list">${recent.map(opCard).join('')}</div><div class="btns"><button class="btn sec" data-act="nav" data-v="ops">Voir toutes les opérations</button></div>` : '<div class="empty">Aucune opération pour le moment.<br>Commencez par ajouter des membres, puis enregistrez une cotisation.</div>'}`;
+}
+function opCard(o) {
+  const t = TYPES[o.type];
+  return `<button class="item ${o.status === 'annule' ? 'cancelled' : ''}" data-act="opDetail" data-id="${o.id}">
+    <span class="ic">${t.icon}</span><span class="mid"><div class="t">${esc(opTitle(o))}</div>
+    <div class="s">${fdate(o.date)} · <span class="badge ${o.method === 'momo' || o.type === 'transfert' ? 'momo' : ''}">${esc(methodLabel(o))}</span>${o.status === 'annule' ? ' <span class="badge red">Annulée</span>' : ''}</div></span>
+    <span class="amt ${amtClass(o)}">${amtText(o)}</span></button>`;
+}
+
+/* ---------- opérations ---------- */
+function filteredOps() {
+  const f = ui.ops, q = f.q.trim().toLowerCase();
+  let r = db.ops.slice().sort((a, b) => b.date.localeCompare(a.date) || b.num - a.num);
+  if (f.type === 'annule') r = r.filter(o => o.status === 'annule'); else if (f.type !== 'all') r = r.filter(o => o.type === f.type);
+  if (f.method !== 'all') r = r.filter(o => o.type === 'transfert' ? (o.from === f.method || o.to === f.method) : o.method === f.method);
+  if (q) r = r.filter(o => [opTitle(o), o.id, o.note, o.label, o.momoRef, o.momoService, o.byName].join(' ').toLowerCase().includes(q));
+  return r;
+}
+function opsListHtml() {
+  const r = filteredOps(), shown = r.slice(0, ui.ops.limit);
+  if (!r.length) return '<div class="empty">Aucune opération ne correspond.</div>';
+  return `<div class="list">${shown.map(opCard).join('')}</div>${r.length > shown.length ? `<div class="btns"><button class="btn sec" data-act="moreOps">Afficher plus (${r.length - shown.length})</button></div>` : ''}`;
+}
+function opsView() {
+  const f = ui.ops, ch = [['all', 'Toutes'], ['cotisation', 'Cotisations'], ['depense', 'Dépenses'], ['pret', 'Prêts'], ['remboursement', 'Remboursements'], ['emprunt', 'Emprunts'], ['remb_emprunt', 'Remb. emprunts'], ['transfert', 'Transferts'], ['solde_initial', 'Soldes initiaux'], ['dette_initiale', 'Dettes reportées'], ['annule', 'Annulées']];
+  return `<div class="chips">${ch.map(([k, l]) => `<button data-act="opsType" data-v="${k}" class="${f.type === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="filters"><select data-change="opsMethod"><option value="all">Toutes les caisses</option><option value="espece" ${f.method === 'espece' ? 'selected' : ''}>Espèces</option><option value="momo" ${f.method === 'momo' ? 'selected' : ''}>Mobile Money</option></select>
+  <input type="search" placeholder="Rechercher…" value="${esc(f.q)}" data-input="opsQ"></div>
+  <div id="ops-list">${opsListHtml()}</div>`;
+}
+function opDetail(id) {
+  const o = opById(id); if (!o) return;
+  const t = TYPES[o.type]; const rows = [];
+  const add = (k, v) => { if (v !== undefined && v !== null && v !== '') rows.push(`<dt>${k}</dt><dd>${v}</dd>`); };
+  add('N°', o.id); add('Type', esc(t.label)); add('Date', fdate(o.date)); add('Montant', `<b>${fcfa(o.amount)}</b>`);
+  if (o.type !== 'dette_initiale') add(o.type === 'transfert' ? 'Sens' : 'Moyen', esc(methodLabel(o)));
+  if (o.momoRef) add('Référence', esc(o.momoRef));
+  if (o.memberId) add('Membre', esc(memberName(o.memberId)));
+  if (o.type === 'cotisation') add('Période', esc(o.label));
+  if (o.type === 'dette_initiale') add('Motif', esc(o.label));
+  if (o.type === 'depense') { add('Catégorie', esc(o.category)); add('Objet', esc(o.label)); }
+  if (o.lender) add('Prêteur', esc(o.lender));
+  if (o.loanId) { const l = opById(o.loanId); add('Pour le', l ? esc(l.id + ' du ' + fdate(l.date)) : esc(o.loanId)); }
+  if (o.type === 'pret' || o.type === 'emprunt' || o.type === 'dette_initiale') { const d = dueOf(o); add('Reste dû', d > 0 ? `<b>${fcfa(d)}</b>` : 'Soldé'); }
+  add('Note', esc(o.note));
+  add('Saisie par', esc(o.byName) + ' le ' + fdt(o.at));
+  add('Statut', o.status === 'annule' ? '<span class="badge red">Annulée</span>' : '<span class="badge">Validée</span>');
+  if (o.cancel) { add('Annulée par', esc(o.cancel.byName) + ' le ' + fdt(o.cancel.at)); add('Motif', esc(o.cancel.reason)); }
+  const can = o.status === 'valide' && (isAdmin() || o.by === me.id);
+  openSheet(o.id, `<dl class="kv">${rows.join('')}</dl>`, can ? `<button class="btn red" data-act="cancelForm" data-id="${o.id}">Annuler cette opération</button>` : '');
+}
+
+/* ---------- feuille (formulaires) ---------- */
+function openSheet(title, body, footer = '') {
+  $('#sheet').innerHTML = `<div class="sh"><h3>${esc(title)}</h3><button data-act="closeSheet" aria-label="Fermer">✕</button></div><div class="sb">${body}</div>${footer ? `<div class="sf">${footer}</div>` : ''}`;
+  $('#sheet-root').classList.add('open'); document.body.classList.add('lock');
+}
+function closeSheet() { $('#sheet-root').classList.remove('open'); document.body.classList.remove('lock'); $('#sheet').innerHTML = ''; }
+let toastT;
+function toast(msg, kind = '') { const t = $('#toast'); t.textContent = msg; t.className = 'show ' + kind; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', kind === 'err' ? 5000 : 3000); }
+function formError(msg) { const e = $('#form-err'); if (e) { e.innerHTML = msg ? `<div class="err">${esc(msg)}</div>` : ''; const sb = $('#sheet .sb'); if (msg && sb) sb.scrollTop = sb.scrollHeight; } else toast(msg, 'err'); }
+
+const fAmount = (def = '') => `<label class="f">Montant (FCFA)</label><input id="f-amount" class="big" inputmode="numeric" autocomplete="off" placeholder="0" value="${def ? group(def).replace(/ /g, ' ') : ''}" data-input="amount"><div class="prev" id="amt-prev">${def ? fcfa(def) : ''}</div>`;
+const fDate = () => `<label class="f">Date</label><input id="f-date" type="date" value="${pdate()}" max="${pdate()}">`;
+const fNote = (l = 'Note (facultatif)') => `<label class="f">${l}</label><input id="f-note" maxlength="140" autocomplete="off">`;
+const svcOptions = () => `<option value="">Choisir le service…</option>${SERVICES.map(s => `<option>${s}</option>`).join('')}`;
+const fMethod = () => `<label class="f">Moyen de paiement</label><div class="seg" id="f-method"><button type="button" data-act="setMethod" data-v="espece" class="on">💵 Espèces</button><button type="button" data-act="setMethod" data-v="momo">📱 Mobile Money</button></div>
+  <div id="momo-box" hidden><label class="f">Service Mobile Money</label><select id="f-svc" data-change="svc">${svcOptions()}</select>
+  <div id="svc-other" hidden><label class="f">Nom du service</label><input id="f-svcother" maxlength="40"></div>
+  <label class="f">Référence de la transaction (si disponible)</label><input id="f-ref" maxlength="40" autocomplete="off"></div>`;
+function memberSelect(list, sel, change = '') {
+  return `<select id="f-member" ${change ? `data-change="${change}"` : ''}><option value="">Choisir le membre…</option>${list.sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(m => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>`;
+}
+function openOpForm(type, preset = {}) {
+  fs = { type, method: 'espece', dir: 'espece>momo' };
+  const act = db.members.filter(m => m.active), mid = preset.m || '';
+  let body = '', title = TYPES[type].label;
+  if (type === 'cotisation') {
+    if (!act.length) return toast('Ajoutez d’abord des membres actifs (onglet Membres).', 'err');
+    const now = new Date();
+    body = `<label class="f">Membre</label>${memberSelect(act, mid)}${fAmount(db.settings.cotisation || '')}
+      <label class="f">Période / motif</label><input id="f-label" maxlength="60" value="Cotisation ${MOIS[now.getMonth()]} ${now.getFullYear()}">${fMethod()}${fDate()}${fNote()}`;
+  } else if (type === 'depense') {
+    body = `<label class="f">Catégorie</label><select id="f-cat">${CATS.map(c => `<option>${c}</option>`).join('')}</select>
+      <label class="f">Objet de la dépense</label><input id="f-label" maxlength="80" placeholder="Ex. Location de la salle" autocomplete="off">${fAmount()}${fMethod()}${fDate()}${fNote()}`;
+  } else if (type === 'pret') {
+    if (!act.length) return toast('Ajoutez d’abord des membres actifs (onglet Membres).', 'err');
+    body = `<label class="f">Membre bénéficiaire</label>${memberSelect(act, mid)}${fAmount()}${fMethod()}${fDate()}${fNote('Motif / conditions (facultatif)')}
+      <div class="hint">L’argent sort de la caisse choisie. Le prêt reste « dû » jusqu’à remboursement complet.</div>`;
+  } else if (type === 'remboursement') {
+    const withLoans = [...new Set(openLoans().map(o => o.memberId))].map(memberById).filter(Boolean);
+    if (!withLoans.length) return toast('Aucun prêt en cours à rembourser.', 'err');
+    const pre = withLoans.some(m => m.id === mid) ? mid : (withLoans.length === 1 ? withLoans[0].id : '');
+    body = `<label class="f">Membre qui rembourse</label>${memberSelect(withLoans, pre, 'loanMember')}
+      <label class="f">Prêt concerné</label><select id="f-loan" data-change="loanPick"></select><div class="hint" id="loan-hint"></div>${fAmount()}${fMethod()}${fDate()}${fNote()}`;
+    openSheet(title, body, `<div id="form-err"></div><button class="btn" data-act="saveOp">Enregistrer</button>`); refreshLoans(); return;
+  } else if (type === 'emprunt') {
+    body = `<label class="f">Prêteur (personne ou organisme)</label><input id="f-lender" maxlength="60" autocomplete="off">${fAmount()}${fMethod()}${fDate()}${fNote('Conditions / motif (facultatif)')}`;
+  } else if (type === 'remb_emprunt') {
+    const debts = openDebts();
+    if (!debts.length) return toast('Aucun emprunt en cours à rembourser.', 'err');
+    body = `<label class="f">Emprunt à rembourser</label><select id="f-loan" data-change="loanPick">${debts.map(o => `<option value="${o.id}" data-due="${dueOf(o)}">${esc(o.lender)} · ${fdate(o.date)} · reste ${fcfa(dueOf(o))}</option>`).join('')}</select>${fAmount(dueOf(debts[0]))}${fMethod()}${fDate()}${fNote()}`;
+  } else if (type === 'solde_initial') {
+    const had = validOps().some(o => o.type === 'solde_initial');
+    body = `${had ? '<div class="warn">Un solde initial a déjà été enregistré. N’en ajoutez un autre que s’il s’agit d’un complément ; sinon annulez l’ancien.</div>' : ''}
+      <div class="info">Saisissez la somme totale qui vous a été remise. Elle entre en caisse sans être comptée comme cotisation d’un membre.</div>
+      <label class="f">Montant remis en espèces (FCFA)</label><input id="f-amt-e" class="big" inputmode="numeric" autocomplete="off" placeholder="0" data-input="amount">
+      <label class="f">Montant remis en Mobile Money (FCFA)</label><input id="f-amt-m" class="big" inputmode="numeric" autocomplete="off" placeholder="0" data-input="amount">
+      <div class="hint">Laissez 0 ou vide si rien n’a été remis dans cette caisse.</div>
+      <label class="f">Date de référence</label><input id="f-date" type="date" value="${pdate()}" max="${pdate()}">
+      <label class="f">Note (facultatif)</label><input id="f-note" maxlength="140" autocomplete="off" value="Solde remis à la prise de fonction">`;
+    title = 'Solde initial reçu';
+  } else if (type === 'dette_initiale') {
+    if (!act.length) return toast('Ajoutez d’abord les membres concernés (onglet Membres).', 'err');
+    body = `<div class="info">Enregistre ce qu’un membre doit encore au groupe. Cela n’ajoute aucun argent en caisse et ne modifie pas ses cotisations. Quand il paie, utilisez « Remboursement ».</div>
+      <label class="f">Membre débiteur</label>${memberSelect(act, mid)}${fAmount()}
+      <label class="f">Motif / période</label><input id="f-label" maxlength="80" autocomplete="off" placeholder="Ex. Cotisations d’octobre impayées">${fDate()}${fNote()}`;
+  } else if (type === 'transfert') {
+    const b = balances();
+    body = `<div class="info">Un transfert déplace de l’argent entre vos deux caisses. Il n’est compté ni comme recette ni comme dépense.<br>Espèces : <b>${fcfa(b.espece)}</b> · Mobile Money : <b>${fcfa(b.momo)}</b></div>
+      <label class="f">Sens du transfert</label><div class="seg" id="f-dir"><button type="button" data-act="setDir" data-v="espece>momo" class="on">Espèces → Mobile Money</button><button type="button" data-act="setDir" data-v="momo>espece">Mobile Money → Espèces</button></div>
+      ${fAmount()}<label class="f">Service Mobile Money concerné</label><select id="f-svc" data-change="svc">${svcOptions()}</select><div id="svc-other" hidden><label class="f">Nom du service</label><input id="f-svcother" maxlength="40"></div>
+      <label class="f">Référence de la transaction (si disponible)</label><input id="f-ref" maxlength="40" autocomplete="off">${fDate()}${fNote()}`;
+  }
+  openSheet(title, body, `<div id="form-err"></div><button class="btn" data-act="saveOp">Enregistrer</button>`);
+}
+function refreshLoans() {
+  const sel = $('#f-loan'); if (!sel) return;
+  const mid = $('#f-member') ? $('#f-member').value : '';
+  const loans = mid ? openLoans(mid) : [];
+  sel.innerHTML = loans.length ? loans.map(o => `<option value="${o.id}" data-due="${dueOf(o)}">${fdate(o.date)} · ${o.type === 'pret' ? 'prêt' : 'dette'} de ${fcfa(o.amount)}· reste ${fcfa(dueOf(o))}</option>`).join('') : '<option value="">—</option>';
+  pickLoan();
+}
+function pickLoan() {
+  const sel = $('#f-loan'); if (!sel || !sel.selectedOptions[0]) return;
+  const due = Number(sel.selectedOptions[0].dataset.due || 0), a = $('#f-amount');
+  if (due > 0) { a.value = group(due).replace(/ /g, ' '); $('#amt-prev').textContent = fcfa(due); }
+  else { a.value = ''; $('#amt-prev').textContent = ''; }
+  const h = $('#loan-hint'); if (h) h.textContent = due > 0 ? 'Le montant ne peut pas dépasser le reste dû.' : '';
+}
+const readAmount = () => Number(($('#f-amount').value || '').replace(/\D/g, '')) || 0;
+function saveOpening() {
+  const num = id => Number(($('#' + id).value || '').replace(/\D/g, '')) || 0;
+  const e = num('f-amt-e'), m = num('f-amt-m'), date = $('#f-date').value, note = $('#f-note').value.trim();
+  if (!e && !m) return formError('Saisissez au moins un montant (espèces ou Mobile Money).');
+  try {
+    commit(() => {
+      if (e) addOp({ type: 'solde_initial', method: 'espece', amount: e, date, note });
+      if (m) addOp({ type: 'solde_initial', method: 'momo', amount: m, date, note });
+    });
+    closeSheet(); toast('Solde initial enregistré : ' + fcfa(e + m) + '.'); render();
+  } catch (err) { formError(err.message); }
+}
+function saveOp() {
+  if (fs.type === 'solde_initial') return saveOpening();
+  const type = fs.type, v = id => { const e = $('#' + id); return e ? e.value.trim() : ''; };
+  const o = { type, amount: readAmount(), date: v('f-date'), note: v('f-note') };
+  if (type !== 'transfert' && type !== 'dette_initiale') {
+    o.method = fs.method;
+    if (fs.method === 'momo') { o.momoService = v('f-svc'); o.momoOther = v('f-svcother'); o.momoRef = v('f-ref'); if (o.momoService === 'Autre') o.momoService = o.momoOther; }
+  }
+  if (type === 'cotisation' || type === 'pret' || type === 'remboursement' || type === 'dette_initiale') {
+    o.memberId = v('f-member'); if (!o.memberId) return formError('Choisissez le membre.');
+    const m = memberById(o.memberId);
+    if (type !== 'remboursement' && m && !m.active) return formError('Ce membre est désactivé.');
+  }
+  if (type === 'cotisation') { o.label = v('f-label'); if (!o.label) return formError('Indiquez la période ou le motif.'); }
+  if (type === 'dette_initiale') { o.label = v('f-label'); if (!o.label) return formError('Indiquez le motif ou la période de la dette.'); }
+  if (type === 'depense') { o.category = v('f-cat'); o.label = v('f-label'); if (!o.label) return formError('Indiquez l’objet de la dépense.'); }
+  if (type === 'emprunt') { o.lender = v('f-lender'); if (!o.lender) return formError('Indiquez le prêteur.'); }
+  if (type === 'remboursement' || type === 'remb_emprunt') {
+    o.loanId = v('f-loan'); const l = opById(o.loanId);
+    if (!l) return formError('Choisissez ' + (type === 'remboursement' ? 'le prêt concerné.' : 'l’emprunt à rembourser.'));
+    if (o.amount > dueOf(l)) return formError('Le montant dépasse le reste dû (' + fcfa(dueOf(l)) + ').');
+    if (type === 'remb_emprunt') o.lender = l.lender;
+  }
+  if (type === 'transfert') {
+    const [from, to] = fs.dir.split('>'); o.from = from; o.to = to;
+    o.momoService = v('f-svc'); if (o.momoService === 'Autre') o.momoService = v('f-svcother'); o.momoRef = v('f-ref');
+    if (!o.momoService) return formError('Choisissez le service Mobile Money concerné.');
+  }
+  try {
+    const saved = commit(() => addOp(o));
+    closeSheet(); const b = balances();
+    toast(TYPES[type].label + ' enregistrée : ' + fcfa(saved.amount) + ' · caisse totale ' + fcfa(b.espece + b.momo));
+    render();
+  } catch (e) { formError(e.message); }
+}
+function cancelForm(id) {
+  const o = opById(id);
+  openSheet('Annuler ' + id, `<div class="warn">L’opération ne sera pas supprimée : elle restera visible, barrée, avec le motif et votre nom. Les soldes seront recalculés.</div>
+    <p><b>${esc(opTitle(o))}</b><br>${fdate(o.date)} · ${fcfa(o.amount)}</p>
+    <label class="f">Motif de l’annulation (obligatoire)</label><textarea id="f-reason" maxlength="200" placeholder="Ex. Erreur de montant"></textarea>`,
+    `<div id="form-err"></div><button class="btn red" data-act="doCancel" data-id="${id}">Confirmer l’annulation</button>`);
+}
+
+/* ---------- reprise des soldes ---------- */
+function openingView() {
+  const byDate = (a, b) => b.date.localeCompare(a.date) || b.num - a.num;
+  const ini = db.ops.filter(o => o.type === 'solde_initial').sort(byDate), det = db.ops.filter(o => o.type === 'dette_initiale').sort(byDate);
+  const totIni = ini.filter(o => o.status === 'valide').reduce((s, o) => s + o.amount, 0);
+  const totDue = det.filter(o => o.status === 'valide').reduce((s, o) => s + dueOf(o), 0);
+  return `<div class="info">Pour reprendre une caisse déjà en cours : <b>1)</b> enregistrez la somme qui vous a été remise, <b>2)</b> enregistrez ce que certains membres doivent encore. Ensuite, saisissez normalement vos cotisations, dépenses et remboursements.</div>
+  <h2>1. Solde initial reçu</h2>
+  <button class="btn" data-act="form" data-t="solde_initial">+ Enregistrer le solde initial</button>
+  ${ini.length ? `<p class="hint">Total reçu : <b>${fcfa(totIni)}</b></p><div class="list" style="margin-top:8px">${ini.map(opCard).join('')}</div>` : '<p class="hint">Rien d’enregistré pour le moment.</p>'}
+  <h2>2. Dettes des membres</h2>
+  <button class="btn" data-act="form" data-t="dette_initiale">+ Ajouter la dette d’un membre</button>
+  <p class="hint">Les membres concernés doivent d’abord exister dans l’onglet Membres. Leurs cotisations ne sont pas modifiées.</p>
+  ${det.length ? `<p class="hint">Reste à encaisser sur ces dettes : <b>${fcfa(totDue)}</b></p><div class="list" style="margin-top:8px">${det.map(opCard).join('')}</div>` : ''}`;
+}
+
+/* ---------- membres ---------- */
+function memberRows() {
+  const q = ui.mem.q.trim().toLowerCase(), st = ui.mem.st;
+  return db.members.filter(m => (st === 'tous' || (st === 'actifs') === m.active) && (!q || (m.name + ' ' + (m.phone || '')).toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+function memberListHtml() {
+  const r = memberRows();
+  if (!r.length) return `<div class="empty">${db.members.length ? 'Aucun membre ne correspond.' : 'Aucun membre. ' + (isAdmin() ? 'Touchez « Ajouter un membre ».' : 'L’administrateur doit les ajouter.')}</div>`;
+  return `<div class="list">${r.map(m => { const s = memberStats(m.id);
+    return `<button class="item" data-act="member" data-id="${m.id}"><span class="ic">👤</span><span class="mid"><div class="t">${esc(m.name)} ${m.active ? '' : '<span class="badge grey">Inactif</span>'}</div><div class="s">${esc(m.phone || 'Sans téléphone')} · cotisé ${fcfa(s.cotise)}</div></span>${s.du > 0 ? `<span class="amt out" title="Prêt dû">dû ${fcfa(s.du)}</span>` : ''}</button>`; }).join('')}</div>`;
+}
+function membersView() {
+  const st = ui.mem.st;
+  return `${isAdmin() ? '<button class="btn" data-act="memberForm">+ Ajouter un membre</button><div style="height:10px"></div>' : ''}
+  <div class="chips">${[['actifs', 'Actifs'], ['inactifs', 'Inactifs'], ['tous', 'Tous']].map(([k, l]) => `<button data-act="memStatus" data-v="${k}" class="${st === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <input type="search" placeholder="Rechercher un membre…" value="${esc(ui.mem.q)}" data-input="memQ" style="margin:6px 0 10px"><div id="mem-list">${memberListHtml()}</div>`;
+}
+function memberView() {
+  const m = memberById(view.id); if (!m) return '<div class="empty">Membre introuvable.</div>';
+  const s = memberStats(m.id), ops = db.ops.filter(o => o.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date) || b.num - a.num);
+  const loans = openLoans(m.id);
+  return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><span class="item ic" style="padding:0;border:0">👤</span><div style="flex:1"><b style="font-size:18px">${esc(m.name)}</b> ${m.active ? '' : '<span class="badge grey">Inactif</span>'}<div class="s" style="color:var(--mut)">${esc(m.phone || 'Sans téléphone')}${m.note ? ' · ' + esc(m.note) : ''}</div></div></div></div>
+  <h2>Situation financière</h2><div class="stats">
+    <div class="stat"><small>Total cotisé (${s.nbCot} versement${s.nbCot > 1 ? 's' : ''})</small><b>${fcfa(s.cotise)}</b></div>
+    <div class="stat"><small>Dernière cotisation</small><b>${s.derniere ? fdate(s.derniere) : '—'}</b></div>
+    <div class="stat"><small>Prêts et dettes reportées</small><b>${fcfa(s.prets + s.dettes)}</b></div>
+    <div class="stat"><small>Remboursé</small><b>${fcfa(s.rembourse)}</b></div></div>
+  <div class="card" style="margin-top:10px;${s.du > 0 ? 'border-color:#fca5a5' : ''}"><small style="color:var(--mut)">Reste dû au groupe</small><div style="font-size:24px;font-weight:800;color:${s.du > 0 ? 'var(--ko)' : 'var(--ok)'}">${fcfa(s.du)}</div>
+  ${loans.map(o => `<div class="hint">${fdate(o.date)} : ${o.type === 'pret' ? 'prêt' : 'dette'} de ${fcfa(o.amount)}, reste ${fcfa(dueOf(o))}</div>`).join('')}</div>
+  <div class="btns noprint">${m.active ? `<button class="btn small" data-act="form" data-t="cotisation" data-m="${m.id}">💰 Cotisation</button><button class="btn small" data-act="form" data-t="pret" data-m="${m.id}">🤝 Prêt</button>` : ''}${s.du > 0 ? `<button class="btn small" data-act="form" data-t="remboursement" data-m="${m.id}">↩️ Remboursement</button>` : ''}</div>
+  <div class="btns noprint"><button class="btn small sec" data-act="print">🖨 Imprimer le relevé</button>${isAdmin() ? `<button class="btn small sec" data-act="memberForm" data-id="${m.id}">Modifier</button><button class="btn small ${m.active ? 'red' : ''}" data-act="toggleMember" data-id="${m.id}">${m.active ? 'Désactiver' : 'Réactiver'}</button>` : ''}</div>
+  <h2>Historique</h2>${ops.length ? `<div class="list">${ops.map(opCard).join('')}</div>` : '<div class="empty">Aucune opération.</div>'}`;
+}
+function memberForm(id) {
+  const m = id ? memberById(id) : null;
+  openSheet(m ? 'Modifier le membre' : 'Nouveau membre', `<label class="f">Nom complet</label><input id="m-name" maxlength="60" value="${esc(m ? m.name : '')}" autocomplete="off">
+    <label class="f">Téléphone (facultatif)</label><input id="m-phone" type="tel" maxlength="25" value="${esc(m ? m.phone || '' : '')}">
+    <label class="f">Note (facultatif)</label><input id="m-note" maxlength="100" value="${esc(m ? m.note || '' : '')}">`,
+    `<div id="form-err"></div><button class="btn" data-act="saveMember" data-id="${id || ''}">Enregistrer</button>`);
+}
+function saveMember(id) {
+  const name = $('#m-name').value.trim(), phone = $('#m-phone').value.trim(), note = $('#m-note').value.trim();
+  if (name.length < 2) return formError('Saisissez le nom du membre.');
+  if (db.members.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) return formError('Un membre porte déjà ce nom. Ajoutez un détail pour les distinguer.');
+  try {
+    const m = commit(() => {
+      if (id) { const x = memberById(id); Object.assign(x, { name, phone, note }); audit('Membre modifié', x.name); return x; }
+      const x = { id: 'M' + pad(++db.seq.member, 3), name, phone, note, active: true, createdAt: new Date().toISOString(), history: [] };
+      db.members.push(x); audit('Membre ajouté', name); return x;
+    });
+    closeSheet(); toast('Membre enregistré.'); if (view.name === 'members') render(); else go('member', m.id, 'members');
+  } catch (e) { formError(e.message); }
+}
+function toggleMember(id) {
+  const m = memberById(id), s = memberStats(id);
+  if (m.active) {
+    openSheet('Désactiver ' + m.name, `<div class="info">Le membre n’apparaîtra plus dans les nouvelles saisies de cotisations et de prêts. Tout son historique financier est conservé et il pourra être réactivé à tout moment.</div>${s.du > 0 ? `<div class="warn">Ce membre doit encore ${fcfa(s.du)} au groupe. Ses remboursements resteront possibles.</div>` : ''}`,
+      `<button class="btn red" data-act="doToggle" data-id="${id}">Désactiver le membre</button>`);
+  } else doToggle(id);
+}
+function doToggle(id) {
+  commit(() => { const m = memberById(id); m.active = !m.active; (m.history = m.history || []).push({ at: new Date().toISOString(), by: me.name, action: m.active ? 'Réactivé' : 'Désactivé' }); audit(m.active ? 'Membre réactivé' : 'Membre désactivé', m.name); });
+  closeSheet(); toast('Statut du membre mis à jour.'); render();
+}
+
+/* ---------- rapports ---------- */
+function summary(from, to) {
+  const all = validOps();
+  const open = from ? balances(all.filter(o => o.date < from)) : { espece: 0, momo: 0 };
+  const inP = all.filter(o => (!from || o.date >= from) && (!to || o.date <= to));
+  const rows = {}, svc = {}, tr = { espece: 0, momo: 0 };
+  for (const o of inP) {
+    if (o.type === 'transfert') { tr[o.from] -= o.amount; tr[o.to] += o.amount; continue; }
+    if (o.type === 'dette_initiale') continue;
+    (rows[o.type] = rows[o.type] || { espece: 0, momo: 0 })[o.method] += o.amount;
+    if (o.method === 'momo') { const k = o.momoService || 'Non précisé'; svc[k] = svc[k] || { in: 0, out: 0 }; svc[k][TYPES[o.type].sign > 0 ? 'in' : 'out'] += o.amount; }
+  }
+  return { open, rows, svc, tr, inP, close: balances(all.filter(o => !to || o.date <= to)) };
+}
+function reportsView() {
+  const { from, to } = ui.rep, S = summary(from, to), R = (t, c) => (S.rows[t] || {})[c] || 0;
+  const line = (label, t) => `<tr><td>${label}</td><td>${fcfa(R(t, 'espece'))}</td><td>${fcfa(R(t, 'momo'))}</td><td>${fcfa(R(t, 'espece') + R(t, 'momo'))}</td></tr>`;
+  const sumT = (ts, c) => ts.reduce((s, t) => s + R(t, c), 0), IN = ['solde_initial', 'cotisation', 'remboursement', 'emprunt'], OUT = ['depense', 'pret', 'remb_emprunt'];
+  const row3 = (label, a, b, cls = '') => `<tr class="${cls}"><td>${label}</td><td>${fcfa(a)}</td><td>${fcfa(b)}</td><td>${fcfa(a + b)}</td></tr>`;
+  const cotM = {}; S.inP.filter(o => o.type === 'cotisation').forEach(o => { const c = cotM[o.memberId] = cotM[o.memberId] || { espece: 0, momo: 0, n: 0 }; c[o.method] += o.amount; c.n++; });
+  const sans = db.members.filter(m => m.active && !cotM[m.id]);
+  const dueRows = db.members.map(m => ({ m, s: memberStats(m.id) })).filter(x => x.s.du > 0).sort((a, b) => b.s.du - a.s.du);
+  const debts = openDebts();
+  const presets = [['month', 'Ce mois'], ['last', 'Mois dernier'], ['year', 'Cette année'], ['all', 'Tout']];
+  return `<div class="noprint"><div class="chips">${presets.map(([k, l]) => `<button data-act="repPreset" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="filters"><div><label class="f" style="margin-top:0">Du</label><input type="date" id="r-from" value="${from || ''}" data-change="repDate"></div><div><label class="f" style="margin-top:0">Au</label><input type="date" id="r-to" value="${to || ''}" data-change="repDate"></div></div></div>
+  <div class="printonly"><h2 style="font-size:20px;color:#000;text-transform:none">${esc(db.settings.groupName)}</h2></div>
+  <p class="hint" style="margin:0 0 8px">Période : ${from ? fdate(from) : 'début'} au ${to ? fdate(to) : 'aujourd’hui'} · ${S.inP.filter(o => o.type !== 'transfert').length} opération(s) validée(s)</p>
+  <h2>Synthèse espèces / Mobile Money</h2><div class="scroll"><table class="t"><tr><th></th><th>Espèces</th><th>Mobile Money</th><th>Total</th></tr>
+    ${row3('Solde d’ouverture', S.open.espece, S.open.momo, 'sub')}
+    ${IN.map(t => line('+ ' + TYPES[t].label, t)).join('')}${row3('Total entrées', sumT(IN, 'espece'), sumT(IN, 'momo'), 'sub')}
+    ${OUT.map(t => line('− ' + TYPES[t].label, t)).join('')}${row3('Total sorties', sumT(OUT, 'espece'), sumT(OUT, 'momo'), 'sub')}
+    ${row3('Transferts internes (net)', S.tr.espece, S.tr.momo)}${row3('Solde de clôture', S.close.espece, S.close.momo, 'tot')}</table></div>
+  <p class="hint">Les transferts internes déplacent l’argent entre caisses : ce ne sont ni des recettes, ni des dépenses.</p>
+  <h2>Mobile Money par service</h2>${Object.keys(S.svc).length ? `<div class="scroll"><table class="t"><tr><th>Service</th><th>Entrées</th><th>Sorties</th></tr>${Object.entries(S.svc).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${fcfa(v.in)}</td><td>${fcfa(v.out)}</td></tr>`).join('')}</table></div>` : '<div class="empty">Aucune opération Mobile Money.</div>'}
+  <h2>Cotisations par membre</h2>${Object.keys(cotM).length ? `<div class="scroll"><table class="t"><tr><th>Membre</th><th>Espèces</th><th>Mobile Money</th><th>Total</th></tr>${Object.entries(cotM).sort((a, b) => memberName(a[0]).localeCompare(memberName(b[0]), 'fr')).map(([id, c]) => `<tr><td>${esc(memberName(id))}</td><td>${fcfa(c.espece)}</td><td>${fcfa(c.momo)}</td><td>${fcfa(c.espece + c.momo)}</td></tr>`).join('')}</table></div>` : '<div class="empty">Aucune cotisation sur la période.</div>'}
+  ${sans.length ? `<div class="warn"><b>Sans cotisation sur la période (${sans.length}) :</b> ${sans.map(m => esc(m.name)).join(', ')}</div>` : ''}
+  <h2>Prêts et dettes des membres en cours (à ce jour)</h2>${dueRows.length ? `<div class="scroll"><table class="t"><tr><th>Membre</th><th>Prêt / dette</th><th>Remboursé</th><th>Reste dû</th></tr>${dueRows.map(({ m, s }) => `<tr><td>${esc(m.name)}</td><td>${fcfa(s.prets + s.dettes)}</td><td>${fcfa(s.rembourse)}</td><td><b>${fcfa(s.du)}</b></td></tr>`).join('')}<tr class="tot"><td>Total</td><td></td><td></td><td>${fcfa(dueRows.reduce((a, x) => a + x.s.du, 0))}</td></tr></table></div>` : '<div class="empty">Aucun prêt en cours.</div>'}
+  <h2>Emprunts du groupe en cours (à ce jour)</h2>${debts.length ? `<div class="scroll"><table class="t"><tr><th>Prêteur</th><th>Date</th><th>Emprunté</th><th>Reste dû</th></tr>${debts.map(o => `<tr><td>${esc(o.lender)}</td><td>${fdate(o.date)}</td><td>${fcfa(o.amount)}</td><td><b>${fcfa(dueOf(o))}</b></td></tr>`).join('')}</table></div>` : '<div class="empty">Aucun emprunt en cours.</div>'}
+  <div class="btns noprint"><button class="btn" data-act="exportCsv">⬇ Exporter le journal (Excel / CSV)</button><button class="btn sec" data-act="print">🖨 Imprimer / PDF</button></div>`;
+}
+const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+function download(name, content, type) {
+  const blob = new Blob([content], { type }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportCsv() {
+  const { from, to } = ui.rep;
+  const ops = db.ops.filter(o => (!from || o.date >= from) && (!to || o.date <= to)).sort((a, b) => a.date.localeCompare(b.date) || a.num - b.num);
+  const head = ['N°', 'Date', 'Type', 'Membre / prêteur', 'Libellé', 'Moyen de paiement', 'Service Mobile Money', 'Référence', 'Entrée (FCFA)', 'Sortie (FCFA)', 'Transfert interne (FCFA)', 'Statut', 'Saisi par', 'Enregistré le', 'Motif d’annulation'];
+  const rows = ops.map(o => [o.id, fdate(o.date), TYPES[o.type].label, o.memberId ? memberName(o.memberId) : (o.lender || ''), o.label || o.note || '',
+    o.type === 'transfert' ? methodLabel(o) : (CAISSE[o.method] || ''), o.momoService || '', o.momoRef || '',
+    TYPES[o.type].sign > 0 ? o.amount : '', TYPES[o.type].sign < 0 ? o.amount : '', o.type === 'transfert' ? o.amount : '',
+    o.status === 'annule' ? 'Annulée' : 'Validée', o.byName, fdt(o.at), o.cancel ? o.cancel.reason : '']);
+  download('journal-caisse-' + pdate() + '.csv', '﻿' + [head, ...rows].map(r => r.map(csvCell).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+  commit(() => audit('Export du journal', (from || 'début') + ' au ' + (to || 'aujourd’hui'))); toast('Journal exporté (' + ops.length + ' lignes).');
+}
+
+/* ---------- menu, comptes, sauvegarde, réglages ---------- */
+function moreView() {
+  const it = (act, ic, t, s, v = '') => `<button class="item" data-act="${act}" ${v}><span class="ic">${ic}</span><span class="mid"><div class="t">${t}</div><div class="s">${s}</div></span><span>›</span></button>`;
+  return `<div class="card" style="margin-bottom:12px"><b>${esc(me.name)}</b><div class="s" style="color:var(--mut)">${roleLabel(me.role)} · identifiant « ${esc(me.username)} »</div></div>
+  <div class="list">${it('nav', '🏁', 'Reprise des soldes et dettes', 'Solde initial remis, dettes des membres', 'data-v="opening"')}
+  ${it('pwForm', '🔑', 'Changer mon mot de passe', 'Pour votre compte')}
+  ${isAdmin() ? it('nav', '👤', 'Comptes utilisateurs', 'Administrateurs et trésoriers', 'data-v="users"') + it('nav', '🕘', 'Journal d’audit', 'Qui a fait quoi, et quand', 'data-v="audit"') + it('nav', '💾', 'Sauvegarde et restauration', db.meta.lastBackup ? 'Dernière : ' + fdt(db.meta.lastBackup) : 'Aucune sauvegarde pour le moment', 'data-v="backup"') + it('nav', '⚙️', 'Réglages', 'Nom du groupe, cotisation habituelle', 'data-v="settings"') : ''}
+  ${it('logout', '🚪', 'Changer d\u2019utilisateur', 'Verrouiller l’application')}</div>
+  <p class="hint" style="text-align:center;margin-top:18px">Montants en FCFA · Aucune opération validée ne peut être supprimée : seulement annulée avec motif.</p>`;
+}
+function pwForm() {
+  openSheet('Changer mon mot de passe', `<label class="f">Mot de passe actuel</label><input id="p-old" type="password"><label class="f">Nouveau mot de passe (6 caractères minimum)</label><input id="p-new" type="password"><label class="f">Confirmer</label><input id="p-new2" type="password">`,
+    `<div id="form-err"></div><button class="btn" data-act="savePw">Enregistrer</button>`);
+}
+function savePw() {
+  const u = db.users.find(x => x.id === me.id), o = $('#p-old').value, n = $('#p-new').value;
+  if (hashPwd(o, u.salt) !== u.hash) return formError('Mot de passe actuel incorrect.');
+  if (n.length < 6) return formError('Le nouveau mot de passe doit avoir au moins 6 caractères.');
+  if (n !== $('#p-new2').value) return formError('La confirmation ne correspond pas.');
+  commit(() => { u.salt = newSalt(); u.hash = hashPwd(n, u.salt); audit('Mot de passe modifié', u.username); });
+  closeSheet(); toast('Mot de passe modifié.');
+}
+function usersView() {
+  return `<button class="btn" data-act="userForm">+ Ajouter un utilisateur</button><div style="height:12px"></div><div class="list">${db.users.map(u => `<button class="item" data-act="userForm" data-id="${u.id}"><span class="ic">${u.role === 'admin' ? '🛡' : '💼'}</span><span class="mid"><div class="t">${esc(u.name)} ${u.active ? '' : '<span class="badge grey">Désactivé</span>'}</div><div class="s">${roleLabel(u.role)} · ${esc(u.username)}</div></span><span>›</span></button>`).join('')}</div>
+  <p class="hint">Seuls l’administrateur et le trésorier ont un compte. Les autres membres sont suivis par eux, sans connexion.</p>`;
+}
+function userForm(id) {
+  const u = id ? db.users.find(x => x.id === id) : null, self = u && u.id === me.id;
+  openSheet(u ? 'Modifier le compte' : 'Nouveau compte', `<label class="f">Nom complet</label><input id="u-name" maxlength="60" value="${esc(u ? u.name : '')}">
+    <label class="f">Identifiant</label><input id="u-user" maxlength="30" autocapitalize="none" value="${esc(u ? u.username : '')}" ${u ? 'disabled' : ''}>
+    <label class="f">Profil</label><select id="u-role" ${self ? 'disabled' : ''}><option value="tresorier" ${u && u.role === 'tresorier' ? 'selected' : ''}>Trésorier</option><option value="admin" ${u && u.role === 'admin' ? 'selected' : ''}>Administrateur</option></select>
+    <label class="f">${u ? 'Nouveau mot de passe (laisser vide pour ne pas changer)' : 'Mot de passe (6 caractères minimum)'}</label><input id="u-pw" type="text" autocomplete="off" autocapitalize="none">
+    ${u && !self ? `<div class="btns"><button class="btn small ${u.active ? 'red' : ''}" data-act="toggleUser" data-id="${u.id}">${u.active ? 'Désactiver ce compte' : 'Réactiver ce compte'}</button></div>` : ''}`,
+    `<div id="form-err"></div><button class="btn" data-act="saveUser" data-id="${id || ''}">Enregistrer</button>`);
+}
+function saveUser(id) {
+  const name = $('#u-name').value.trim(), uname = $('#u-user').value.trim().toLowerCase(), role = $('#u-role').value, pw = $('#u-pw').value;
+  if (name.length < 2) return formError('Saisissez le nom.');
+  try {
+    commit(() => {
+      if (id) {
+        const u = db.users.find(x => x.id === id); u.name = name; if (u.id !== me.id) u.role = role;
+        if (pw) { if (pw.length < 6) throw new Error('Mot de passe : 6 caractères minimum.'); u.salt = newSalt(); u.hash = hashPwd(pw, u.salt); }
+        if (!db.users.some(x => x.role === 'admin' && x.active)) throw new Error('Il doit rester au moins un administrateur actif.');
+        audit('Compte modifié', u.username + (pw ? ' (mot de passe réinitialisé)' : ''));
+      } else {
+        if (!/^[a-z0-9._-]{3,30}$/.test(uname)) throw new Error('Identifiant : 3 à 30 caractères (lettres, chiffres, point, tiret).');
+        if (db.users.some(x => x.username === uname)) throw new Error('Cet identifiant existe déjà.');
+        if (pw.length < 6) throw new Error('Mot de passe : 6 caractères minimum.');
+        db.users.push(makeUser('U' + pad(++db.seq.user, 3), uname, name, role, pw)); audit('Compte créé', uname + ' (' + roleLabel(role) + ')');
+      }
+    });
+    closeSheet(); toast('Compte enregistré.'); render();
+  } catch (e) { formError(e.message); }
+}
+function toggleUser(id) {
+  try { commit(() => { const u = db.users.find(x => x.id === id); u.active = !u.active; if (!db.users.some(x => x.role === 'admin' && x.active)) throw new Error('Il doit rester au moins un administrateur actif.'); audit(u.active ? 'Compte réactivé' : 'Compte désactivé', u.username); }); closeSheet(); render(); }
+  catch (e) { formError(e.message); }
+}
+function auditView() {
+  const r = db.audit.slice().reverse().slice(0, 300);
+  return r.length ? `<div class="list">${r.map(a => `<div class="item" style="display:block"><div class="t" style="white-space:normal">${esc(a.action)}</div><div class="s">${esc(a.detail)}</div><div class="s">${fdt(a.at)} · ${esc(a.by)}</div></div>`).join('')}</div>` : '<div class="empty">Journal vide.</div>';
+}
+function backupView() {
+  return `<div class="info">Toutes les données sont stockées <b>uniquement sur ce téléphone</b>. Faites une sauvegarde chaque semaine et envoyez-la vous-même (WhatsApp, e-mail…) pour ne rien perdre en cas de perte ou de réinitialisation du téléphone.</div>
+  <p>Dernière sauvegarde : <b>${db.meta.lastBackup ? fdt(db.meta.lastBackup) : 'jamais'}</b></p>
+  <button class="btn" data-act="exportBackup">⬇ Sauvegarder maintenant</button><div style="height:12px"></div>
+  <label class="btn sec" style="text-align:center">Restaurer depuis un fichier<input type="file" accept=".json,application/json" data-change="restoreFile" hidden></label>
+  <div class="warn" style="margin-top:14px">La restauration remplace toutes les données actuelles (comptes compris).</div>`;
+}
+function exportBackup() {
+  commit(() => { db.meta.lastBackup = new Date().toISOString(); audit('Sauvegarde exportée'); });
+  download('sauvegarde-caisse-' + pdate() + '.json', JSON.stringify(db), 'application/json'); toast('Sauvegarde téléchargée.'); if (view.name === 'home' || view.name === 'backup') render();
+}
+function restoreFile(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!d || !Array.isArray(d.users) || !Array.isArray(d.ops) || !Array.isArray(d.members) || !d.settings || !d.seq) throw 0;
+      if (!d.users.some(u => u.role === 'admin' && u.active)) throw 0;
+      if (!confirm('Restaurer cette sauvegarde ?\n' + d.members.length + ' membre(s), ' + d.ops.length + ' opération(s).\nLes données actuelles seront remplacées.')) return;
+      db = d; me = null; sessionStorage.removeItem(SESS); db.audit.push({ at: new Date().toISOString(), by: 'Système', action: 'Sauvegarde restaurée', detail: f.name }); persist(); render(); toast('Sauvegarde restaurée. Connectez-vous.');
+    } catch (e) { toast('Fichier de sauvegarde invalide.', 'err'); }
+  };
+  rd.readAsText(f); input.value = '';
+}
+function settingsView() {
+  return `<label class="f">Nom du groupe</label><input id="g-name" maxlength="60" value="${esc(db.settings.groupName)}">
+  <label class="f">Cotisation habituelle (FCFA, facultatif)</label><input id="g-cot" inputmode="numeric" data-input="amount" value="${db.settings.cotisation ? group(db.settings.cotisation).replace(/ /g, ' ') : ''}" placeholder="0">
+  <div class="hint">Ce montant est proposé par défaut lors de la saisie d’une cotisation. Il reste modifiable à chaque fois.</div><div style="height:16px"></div><button class="btn" data-act="saveSettings">Enregistrer</button>`;
+}
+
+/* ---------- session ---------- */
+function startSession(u) { me = u; lastActive = Date.now(); sessionStorage.setItem(SESS, JSON.stringify({ id: u.id, t: Date.now() })); view = { name: 'home' }; }
+function logout(msg) { me = null; sessionStorage.removeItem(SESS); closeSheet(); render(); if (msg) toast(msg); }
+const touch = () => { lastActive = Date.now(); if (me) try { sessionStorage.setItem(SESS, JSON.stringify({ id: me.id, t: Date.now() })); } catch (e) {} };
+setInterval(() => { if (me && Date.now() - lastActive > 10 * 60000) logout('Session fermée après 10 minutes d’inactivité.'); }, 15000);
+
+/* ---------- actions ---------- */
+const ACT = {
+  nav: d => go(d.v), back: () => go(view.back || (['users', 'audit', 'backup', 'settings', 'opening'].includes(view.name) ? 'more' : 'home')),
+  form: d => { closeSheet(); openOpForm(d.t, d); }, saveOp, closeSheet, opDetail: d => opDetail(d.id), cancelForm: d => cancelForm(d.id),
+  doCancel: d => { const r = $('#f-reason').value; try { commit(() => cancelOp(d.id, r)); closeSheet(); toast('Opération annulée.'); render(); } catch (e) { formError(e.message); } },
+  setMethod: (d, t) => { fs.method = d.v; $('#f-method').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t)); $('#momo-box').hidden = d.v !== 'momo'; },
+  setDir: (d, t) => { fs.dir = d.v; $('#f-dir').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t)); },
+  opsType: d => { ui.ops.type = d.v; ui.ops.limit = 40; render(); }, moreOps: () => { ui.ops.limit += 40; $('#ops-list').innerHTML = opsListHtml(); },
+  memStatus: d => { ui.mem.st = d.v; render(); }, member: d => go('member', d.id, 'members'),
+  memberForm: d => memberForm(d.id), saveMember: d => saveMember(d.id), toggleMember: d => toggleMember(d.id), doToggle: d => doToggle(d.id),
+  repPreset: d => { const n = new Date(), y = n.getFullYear(), m = n.getMonth(), iso = (a, b, c) => `${a}-${pad(b + 1, 2)}-${pad(c, 2)}`;
+    if (d.v === 'month') ui.rep = { from: monthStart(), to: pdate() };
+    else if (d.v === 'last') { const ly = m === 0 ? y - 1 : y, lm = m === 0 ? 11 : m - 1, last = new Date(ly, lm + 1, 0).getDate(); ui.rep = { from: iso(ly, lm, 1), to: iso(ly, lm, last) }; }
+    else if (d.v === 'year') ui.rep = { from: y + '-01-01', to: pdate() }; else ui.rep = { from: '', to: '' };
+    render(); },
+  exportCsv, print: () => window.print(), exportBackup, pwForm, savePw, userForm: d => userForm(d.id), saveUser: d => saveUser(d.id), toggleUser: d => toggleUser(d.id),
+  logout: () => logout(), showPw: () => { const i = $('#l-pw'); i.type = i.type === 'password' ? 'text' : 'password'; },
+  saveSettings: () => {
+    const name = $('#g-name').value.trim(); if (!name) return toast('Saisissez le nom du groupe.', 'err');
+    commit(() => { db.settings.groupName = name; db.settings.cotisation = Number($('#g-cot').value.replace(/\D/g, '')) || 0; audit('Réglages modifiés'); }); toast('Réglages enregistrés.'); render();
+  }
+};
+const CHG = {
+  svc: t => { $('#svc-other').hidden = t.value !== 'Autre'; }, loanMember: refreshLoans, loanPick: pickLoan,
+  opsMethod: t => { ui.ops.method = t.value; $('#ops-list').innerHTML = opsListHtml(); },
+  repDate: () => { ui.rep = { from: $('#r-from').value, to: $('#r-to').value }; render(); }, restoreFile
+};
+const INP = {
+  amount: t => { const n = t.value.replace(/\D/g, '').slice(0, 10); t.value = n ? n.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : ''; const p = $('#amt-prev'); if (p) p.textContent = n ? fcfa(Number(n)) : ''; },
+  opsQ: t => { ui.ops.q = t.value; ui.ops.limit = 40; $('#ops-list').innerHTML = opsListHtml(); },
+  memQ: t => { ui.mem.q = t.value; $('#mem-list').innerHTML = memberListHtml(); }
+};
+const SUB = {
+  setup: () => {
+    const g = $('#s-group').value.trim(), n = $('#s-name').value.trim(), u = $('#s-user').value.trim().toLowerCase(), p = $('#s-pw').value, e = $('#s-err');
+    const bad = m => { e.innerHTML = `<div class="err">${m}</div>`; };
+    if (!/^[a-z0-9._-]{3,30}$/.test(u)) return bad('Identifiant : 3 à 30 caractères (lettres, chiffres, point, tiret).');
+    if (p.length < 6) return bad('Mot de passe : 6 caractères minimum.');
+    if (p !== $('#s-pw2').value) return bad('Les mots de passe ne correspondent pas.');
+    db = newDb(g, makeUser('U001', u, n, 'admin', p)); me = db.users[0]; audit('Création de la caisse', g); persist();
+    startSession(me); render(); toast('Bienvenue ! Ajoutez maintenant vos membres.');
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  },
+  login: () => {
+    const e = $('#l-err'), bad = m => { e.innerHTML = `<div class="err">${m}</div>`; }, f = db.meta.fail || (db.meta.fail = { n: 0, until: 0 });
+    if (Date.now() < f.until) return bad('Trop d’essais. Réessayez dans ' + Math.ceil((f.until - Date.now()) / 1000) + ' secondes.');
+    const u = db.users.find(x => x.username === $('#l-user').value.trim().toLowerCase());
+    if (!u || !u.active || hashPwd($('#l-pw').value, u.salt) !== u.hash) {
+      f.n++; if (f.n >= 5) { f.until = Date.now() + 60000; f.n = 0; } persist(); return bad('Identifiant ou mot de passe incorrect.');
+    }
+    f.n = 0; f.until = 0; me = u; audit('Connexion', u.username); persist(); startSession(u); render();
+  }
+};
+document.addEventListener('click', e => {
+  touch(); const t = e.target.closest('[data-act]'); if (!t) return;
+  const fn = ACT[t.dataset.act]; if (!fn) return;
+  if (t.tagName === 'A') e.preventDefault();
+  try { fn(t.dataset, t, e); } catch (err) { toast(err.message || String(err), 'err'); }
+});
+document.addEventListener('input', e => { touch(); const k = e.target.dataset && e.target.dataset.input; if (k && INP[k]) INP[k](e.target); });
+document.addEventListener('change', e => { touch(); const k = e.target.dataset && e.target.dataset.change; if (k && CHG[k]) CHG[k](e.target); });
+document.addEventListener('submit', e => { e.preventDefault(); const k = e.target.dataset.submit; if (k && SUB[k]) { try { SUB[k](e.target); } catch (err) { toast(err.message || String(err), 'err'); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+/* ---------- démarrage ---------- */
+try { db = load(); } catch (e) { db = null; }
+if (db) {
+  try { const s = JSON.parse(sessionStorage.getItem(SESS) || 'null');
+    if (s && Date.now() - s.t < 10 * 60000) { const u = db.users.find(x => x.id === s.id && x.active); if (u) { me = u; lastActive = Date.now(); } } } catch (e) {}
+}
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
